@@ -100,7 +100,7 @@
     background: #16213e;
     border: 1px solid #333;
     border-radius: 8px;
-    padding: 20px;
+    padding: 12px;
     border-left: 4px solid #666;
   }
   .module-card.source-gmail { border-left-color: #ea4335; }
@@ -131,7 +131,7 @@
   }
   .module-card .module-file {
     font-size: 0.85rem;
-    color: #666;
+    color: #999;
     font-family: monospace;
     margin-bottom: 10px;
   }
@@ -191,60 +191,46 @@
 
 <div class="diagram">
 <pre class="mermaid">
-flowchart TB
-    subgraph INPUT["1. Sources"]
-        direction TB
-        KSEF["KSeF API<br/>XML invoices"]
-        GMAIL["Gmail inbox<br/>PDF / ZIP"]
+flowchart LR
+    subgraph INPUT["1. Data Sources"]
+        KSEF["KSeF API<br/>(XML invoices)"]
+        GMAIL["Gmail Inbox<br/>(PDF attachments)"]
     end
 
-    subgraph PROCESS["2. Scheduled pipeline"]
-        direction TB
-        M6["M6 Fetch and parse XML"]
-        M1["M1 Download attachments"]
-        M2["M2 Classify by tax ID"]
-        M3["M3 Extract data with local LLM"]
-        M4["M4 Save invoice"]
-        M5["M5 Mark email as processed"]
-        M1 --> M2 --> M3 --> M4 --> M5
+    subgraph PROCESS["2. Processing Pipeline (Docker)"]
+        PARSE["Fetch &amp; Parse<br/>structured XML"]
+        FETCH["Fetch &amp;<br/>Download"]
+        CLASSIFY["Classify<br/>verify NIP"]
+        EXTRACT["Extract Data<br/>local LLM"]
     end
 
-    subgraph STORE["3. Single record"]
-        DB[("SQLite<br/>+ invoice files")]
+    subgraph OUTPUT["3. Storage &amp; Use"]
+        DB[("Database<br/>+ invoice files")]
+        LABEL["Gmail Labels<br/>mark as processed"]
+        WEB["Web App<br/>invoices, payments"]
+        REPORT["Accountant Report<br/>Excel + Gmail draft"]
     end
 
-    subgraph USE["4. Daily use"]
-        direction TB
-        WEB["Web app<br/>invoices, payments,<br/>configuration"]
-        REPORT["Monthly report<br/>Excel + files"]
-        DRAFT["Gmail draft<br/>sent by a person"]
-        REPORT --> DRAFT
-    end
-
-    KSEF --> M6
-    GMAIL --> M1
-    M6 --> DB
-    M4 --> DB
-    DB <--> WEB
+    KSEF --> PARSE --> DB
+    GMAIL --> FETCH --> CLASSIFY --> EXTRACT --> DB
+    EXTRACT --> LABEL
+    DB --> WEB
     DB --> REPORT
 
     style KSEF fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#4285f4
-    style M6 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#4285f4
+    style PARSE fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#4285f4
     style GMAIL fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
-    style M1 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
-    style M2 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#666
-    style M3 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#9c27b0
-    style M4 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ff9800
-    style M5 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
+    style FETCH fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#666
+    style CLASSIFY fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#666
+    style EXTRACT fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#9c27b0
     style DB fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ff9800
+    style LABEL fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
     style WEB fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#34a853
     style REPORT fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#34a853
-    style DRAFT fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
 
     style INPUT fill:#0f3460,stroke:#533483,color:#e0e0e0
     style PROCESS fill:#16213e,stroke:#0f3460,color:#e0e0e0
-    style STORE fill:#0f3460,stroke:#533483,color:#e0e0e0
-    style USE fill:#16213e,stroke:#0f3460,color:#e0e0e0
+    style OUTPUT fill:#0f3460,stroke:#533483,color:#e0e0e0
 </pre>
 </div>
 
@@ -267,7 +253,7 @@ flowchart TB
 </div>
 <p class="intro">KSeF runs first because its invoices are already structured. If KSeF fails, the email part still runs. M7 is planned.</p>
 
-<h2>Pipeline Modules</h2>
+<h2>Module Descriptions</h2>
 
 <div class="modules">
 
@@ -374,7 +360,7 @@ flowchart TB
 
 </div>
 
-<h2>Around the Pipeline</h2>
+<h2>Using the Data</h2>
 
 <div class="modules">
 
@@ -411,63 +397,6 @@ flowchart TB
     <span class="api-badge badge-gmail">Gmail draft</span>
   </div>
 
-  <div class="module-card storage">
-    <div class="module-header">
-      <span class="module-id">DB</span>
-      <span class="module-name">Invoice Database</span>
-    </div>
-    <div class="module-file">db/</div>
-    <div class="module-desc">The only record of invoices, shared by the pipeline, the web app and the report.</div>
-    <ul class="module-details">
-      <li>Invoices, files, payments, runs and configuration in one SQLite file</li>
-      <li>The same invoice from email and KSeF counts once, with KSeF as the main copy</li>
-      <li>Sales invoices belong to the month of the sale, not the month of issue</li>
-    </ul>
-    <span class="api-badge badge-db">SQLite + files</span>
-  </div>
-
-  <div class="module-card process">
-    <div class="module-header">
-      <span class="module-id">OPS</span>
-      <span class="module-name">Scheduler &amp; Health</span>
-    </div>
-    <div class="module-file">schedule.py, health.py</div>
-    <div class="module-desc">Runs the pipeline on schedule and reports whether it really works.</div>
-    <ul class="module-details">
-      <li>Run times are set in the web app and take effect without a restart</li>
-      <li>Each run ends as SUCCESS, PARTIAL or FAILURE</li>
-      <li>The container is unhealthy when the last run failed or a scheduled run is missing</li>
-    </ul>
-  </div>
-
-</div>
-
-<h2>When Something Goes Wrong</h2>
-<p class="intro">An invoice must never disappear silently. Anything that fails stays at its source and is picked up by the next run.</p>
-
-<div class="table-wrap">
-<table class="scope-table">
-  <tr><th>Situation</th><th>What happens</th></tr>
-  <tr><td>Invoice cannot be read or saved</td><td>The email is not marked and comes back in the next run</td></tr>
-  <tr><td>LLM server is unavailable</td><td>Emails are postponed, not rejected; the run is PARTIAL</td></tr>
-  <tr><td>KSeF query or save fails</td><td>The same time window is fetched again; the run is PARTIAL</td></tr>
-  <tr><td>Invoice was already saved</td><td>It is recognized by its KSeF number or file checksum and not saved twice</td></tr>
-  <tr><td>Database or configuration is unavailable</td><td>The run ends as FAILURE before anything is processed</td></tr>
-</table>
-</div>
-
-<h2>What Changed Since Version 1</h2>
-
-<div class="table-wrap">
-<table class="scope-table">
-  <tr><th>Area</th><th>Version 1</th><th>Version 2</th></tr>
-  <tr><td>Invoice record</td><td>Google Drive folders and a Google Sheets register</td><td>SQLite database and files on own storage</td></tr>
-  <tr><td>KSeF</td><td>Purchase invoices</td><td>Purchase and sales invoices</td></tr>
-  <tr><td>Interface</td><td>Google Sheets</td><td>Web app with invoices, payments, runs and configuration</td></tr>
-  <tr><td>Accountant</td><td>Shared spreadsheet</td><td>Monthly Excel report with files and a Gmail draft</td></tr>
-  <tr><td>Configuration</td><td>Files and environment variables</td><td>Edited in the web app, with history</td></tr>
-  <tr><td>Google access</td><td>Gmail, Drive and Sheets</td><td>Gmail only</td></tr>
-</table>
 </div>
 
 <h2>Google API Scope</h2>
@@ -488,9 +417,9 @@ mermaid.initialize({
     useMaxWidth: true,
     htmlLabels: true,
     curve: 'basis',
-    nodeSpacing: 50,
-    rankSpacing: 45,
-    padding: 20
+    nodeSpacing: 40,
+    rankSpacing: 40,
+    padding: 12
   },
   themeVariables: {
     fontSize: '18px',
