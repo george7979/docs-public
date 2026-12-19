@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice Automation - Dataflow v2</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    padding: 48px 24px;
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    color: #e0e0e0;
+  }
+  .container { max-width: 1100px; width: 100%; }
+  h1 { text-align: center; margin-bottom: 10px; font-size: 2.2rem; }
+  h2 { margin-top: 48px; margin-bottom: 24px; font-size: 1.5rem; color: #b0b0d0; border-bottom: 1px solid #333; padding-bottom: 8px; }
+  .subtitle { text-align: center; color: #999; margin-bottom: 40px; font-size: 1.15rem; }
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+    font-size: 1.05rem;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .scope-table {
+    margin: 40px auto 0;
+    border-collapse: collapse;
+    font-size: 1.05rem;
+    width: 100%;
+    max-width: 860px;
+  }
+  .scope-table th {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 2px solid #333;
+    color: #999;
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+  .scope-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #2a2a3e;
+  }
+  .scope-table code {
+    background: #2d2d44;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+  }
+
+  /* Module cards */
+  .pipeline-order {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 40px 0 16px;
+    flex-wrap: wrap;
+    font-size: 1rem;
+  }
+  .pipeline-order .step {
+    background: #2d2d44;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-weight: 600;
+  }
+  .pipeline-order .arrow {
+    color: #666;
+    font-size: 1.2rem;
+  }
+  .pipeline-order .step.planned {
+    border-style: dashed;
+    color: #888;
+  }
+
+  .modules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 24px;
+  }
+  .module-card {
+    background: #16213e;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 20px;
+    border-left: 4px solid #666;
+  }
+  .module-card.source-gmail { border-left-color: #ea4335; }
+  .module-card.source-ksef { border-left-color: #4285f4; }
+  .module-card.process { border-left-color: #666; }
+  .module-card.process-llm { border-left-color: #9c27b0; }
+  .module-card.storage { border-left-color: #ff9800; }
+  .module-card.use { border-left-color: #34a853; }
+  .module-card.mark { border-left-color: #ea4335; }
+  .module-card.planned { border-left-style: dashed; opacity: 0.7; }
+
+  .module-card .module-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .module-card .module-id {
+    font-size: 0.85rem;
+    color: #888;
+    font-weight: 600;
+    min-width: 28px;
+  }
+  .module-card .module-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #e0e0e0;
+  }
+  .module-card .module-file {
+    font-size: 0.85rem;
+    color: #666;
+    font-family: monospace;
+    margin-bottom: 10px;
+  }
+  .module-card .module-desc {
+    font-size: 0.95rem;
+    color: #bbb;
+    line-height: 1.5;
+  }
+  .module-card .module-details {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: #999;
+    line-height: 1.5;
+  }
+  .module-card .module-details li {
+    margin-bottom: 4px;
+  }
+  .module-card .api-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  .badge-gmail { background: #ea433533; color: #ea4335; border: 1px solid #ea433555; }
+  .badge-db { background: #ff980033; color: #ff9800; border: 1px solid #ff980055; }
+  .badge-use { background: #34a85333; color: #34a853; border: 1px solid #34a85355; }
+  .badge-ksef { background: #4285f433; color: #4285f4; border: 1px solid #4285f455; }
+  .badge-llm { background: #9c27b033; color: #9c27b0; border: 1px solid #9c27b055; }
+
+  .version-note { text-align: center; color: #999; margin: -24px 0 36px; font-size: 1rem; }
+  a { color: #8ab4f8; }
+  .intro { color: #bbb; line-height: 1.6; }
+  .diagram { overflow-x: auto; }
+  .table-wrap { overflow-x: auto; }
+  .scope-table td { vertical-align: top; line-height: 1.5; }
+  @media (max-width: 760px) {
+    .modules { grid-template-columns: 1fr; }
+    .diagram pre.mermaid { min-width: 720px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Invoice Automation Pipeline</h1>
+<p class="subtitle">Self-hosted Docker app that collects invoices from Gmail and KSeF into one database</p>
+<p class="version-note">Version 2 &middot; December 2026 &middot; <a href="invoice-automation-dataflow.html">see version 1</a></p>
+
+<div class="legend">
+  <span class="legend-item"><span class="dot" style="background:#4285f4"></span> KSeF (Polish e-Invoice)</span>
+  <span class="legend-item"><span class="dot" style="background:#ea4335"></span> Gmail API</span>
+  <span class="legend-item"><span class="dot" style="background:#9c27b0"></span> Local LLM (Ollama)</span>
+  <span class="legend-item"><span class="dot" style="background:#ff9800"></span> Database and files</span>
+  <span class="legend-item"><span class="dot" style="background:#34a853"></span> Web app and report</span>
+</div>
+
+<div class="diagram">
+<pre class="mermaid">
+flowchart TB
+    subgraph INPUT["1. Sources"]
+        direction TB
+        KSEF["KSeF API<br/>XML invoices"]
+        GMAIL["Gmail inbox<br/>PDF / ZIP"]
+    end
+
+    subgraph PROCESS["2. Scheduled pipeline"]
+        direction TB
+        M6["M6 Fetch and parse XML"]
+        M1["M1 Download attachments"]
+        M2["M2 Classify by tax ID"]
+        M3["M3 Extract data with local LLM"]
+        M4["M4 Save invoice"]
+        M5["M5 Mark email as processed"]
+        M1 --> M2 --> M3 --> M4 --> M5
+    end
+
+    subgraph STORE["3. Single record"]
+        DB[("SQLite<br/>+ invoice files")]
+    end
+
+    subgraph USE["4. Daily use"]
+        direction TB
+        WEB["Web app<br/>invoices, payments,<br/>configuration"]
+        REPORT["Monthly report<br/>Excel + files"]
+        DRAFT["Gmail draft<br/>sent by a person"]
+        REPORT --> DRAFT
+    end
+
+    KSEF --> M6
+    GMAIL --> M1
+    M6 --> DB
+    M4 --> DB
+    DB <--> WEB
+    DB --> REPORT
+
+    style KSEF fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#4285f4
+    style M6 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#4285f4
+    style GMAIL fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
+    style M1 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
+    style M2 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#666
+    style M3 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#9c27b0
+    style M4 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ff9800
+    style M5 fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
+    style DB fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ff9800
+    style WEB fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#34a853
+    style REPORT fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#34a853
+    style DRAFT fill:#2d2d44,color:#e0e0e0,stroke-width:2px,stroke:#ea4335
+
+    style INPUT fill:#0f3460,stroke:#533483,color:#e0e0e0
+    style PROCESS fill:#16213e,stroke:#0f3460,color:#e0e0e0
+    style STORE fill:#0f3460,stroke:#533483,color:#e0e0e0
+    style USE fill:#16213e,stroke:#0f3460,color:#e0e0e0
+</pre>
+</div>
+
+<h2>Pipeline Execution Order</h2>
+
+<div class="pipeline-order">
+  <span class="step" style="border-color:#4285f4">M6</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step" style="border-color:#ea4335">M1</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step" style="border-color:#666">M2</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step planned" style="border-color:#666">M7</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step" style="border-color:#9c27b0">M3</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step" style="border-color:#ff9800">M4</span>
+  <span class="arrow">&rarr;</span>
+  <span class="step" style="border-color:#ea4335">M5</span>
+</div>
+<p class="intro">KSeF runs first because its invoices are already structured. If KSeF fails, the email part still runs. M7 is planned.</p>
+
+<h2>Pipeline Modules</h2>
+
+<div class="modules">
+
+  <div class="module-card source-ksef">
+    <div class="module-header">
+      <span class="module-id">M6</span>
+      <span class="module-name">KSeF Fetcher</span>
+    </div>
+    <div class="module-file">ksef_fetcher.py</div>
+    <div class="module-desc">Downloads purchase and sales invoices from the Polish e-Invoice system (KSeF).</div>
+    <ul class="module-details">
+      <li>Signs in with a certificate (XAdES-BES)</li>
+      <li>Two queries per run: invoices we received and invoices we issued</li>
+      <li>Parses FA(3) XML directly &mdash; no LLM needed</li>
+      <li>Records the payment when the XML says the invoice is already paid</li>
+      <li>Saves straight to the database and skips M1&ndash;M5</li>
+    </ul>
+    <span class="api-badge badge-ksef">KSeF API</span>
+  </div>
+
+  <div class="module-card source-gmail">
+    <div class="module-header">
+      <span class="module-id">M1</span>
+      <span class="module-name">Email Fetcher</span>
+    </div>
+    <div class="module-file">email_fetcher.py</div>
+    <div class="module-desc">Finds unread emails with attachments and downloads the PDFs.</div>
+    <ul class="module-details">
+      <li>Downloads PDF and ZIP attachments and unpacks the archives</li>
+      <li>Does not change the email &mdash; marking is the job of M5</li>
+    </ul>
+    <span class="api-badge badge-gmail">Gmail API</span>
+  </div>
+
+  <div class="module-card process">
+    <div class="module-header">
+      <span class="module-id">M2</span>
+      <span class="module-name">Invoice Classifier</span>
+    </div>
+    <div class="module-file">invoice_classifier.py</div>
+    <div class="module-desc">Decides whether a PDF is an invoice addressed to us.</div>
+    <ul class="module-details">
+      <li>Looks for our own NIP (tax ID) in the text, with no LLM</li>
+      <li>Falls back to OCR for scanned PDFs</li>
+      <li>Receipts and other non-invoice documents leave the process here</li>
+    </ul>
+  </div>
+
+  <div class="module-card planned">
+    <div class="module-header">
+      <span class="module-id">M7</span>
+      <span class="module-name">Input Sanitizer</span>
+    </div>
+    <div class="module-file">input_sanitizer.py</div>
+    <div class="module-desc">Planned &mdash; defense against prompt injection in PDF content, between M2 and M3.</div>
+    <ul class="module-details">
+      <li>Sandwich prompt, regex filter and an optional safeguard model</li>
+    </ul>
+  </div>
+
+  <div class="module-card process-llm">
+    <div class="module-header">
+      <span class="module-id">M3</span>
+      <span class="module-name">Data Extractor</span>
+    </div>
+    <div class="module-file">data_extractor.py</div>
+    <div class="module-desc">A local LLM reads the invoice fields; rules then normalize and check them.</div>
+    <ul class="module-details">
+      <li>Extracts seller, buyer, numbers, dates, amounts and expense category</li>
+      <li>Checks that the amounts add up; doubtful invoices are flagged for review</li>
+      <li>Wakes the LLM server when there is work to do; if it stays unavailable, emails wait for the next run</li>
+    </ul>
+    <span class="api-badge badge-llm">Local LLM &mdash; Ollama</span>
+  </div>
+
+  <div class="module-card storage">
+    <div class="module-header">
+      <span class="module-id">M4</span>
+      <span class="module-name">Storage Manager</span>
+    </div>
+    <div class="module-file">storage_manager.py</div>
+    <div class="module-desc">Saves email invoices to the database together with the PDF.</div>
+    <ul class="module-details">
+      <li>Uses the same invoice writer as M6 &mdash; one write path for both sources</li>
+      <li>Recognizes a file it has already saved by its checksum, so retries are safe</li>
+    </ul>
+    <span class="api-badge badge-db">SQLite + files</span>
+  </div>
+
+  <div class="module-card mark">
+    <div class="module-header">
+      <span class="module-id">M5</span>
+      <span class="module-name">Email Marker</span>
+    </div>
+    <div class="module-file">email_marker.py</div>
+    <div class="module-desc">Records the result of every email and marks the processed ones in Gmail.</div>
+    <ul class="module-details">
+      <li>Adds the "Invoice" label once the invoices are saved</li>
+      <li>Marks the email as read unless an invoice needs review</li>
+      <li>Runs last, so an email with a failed save is never marked</li>
+    </ul>
+    <span class="api-badge badge-gmail">Gmail API</span>
+  </div>
+
+</div>
+
+<h2>Around the Pipeline</h2>
+
+<div class="modules">
+
+  <div class="module-card use">
+    <div class="module-header">
+      <span class="module-id">WEB</span>
+      <span class="module-name">Web App</span>
+    </div>
+    <div class="module-file">web/</div>
+    <div class="module-desc">Browser interface for everyday work with the invoices.</div>
+    <ul class="module-details">
+      <li>Monthly invoice list with file preview and a readable view of KSeF XML</li>
+      <li>One-click payments and a bar with unpaid invoices from earlier months</li>
+      <li>Category corrections and decisions on possible duplicates</li>
+      <li>History of runs, down to each email and KSeF invoice</li>
+      <li>Configuration: schedule, categories, prompts, report settings &mdash; with history and restore</li>
+    </ul>
+    <span class="api-badge badge-use">Starlette + htmx</span>
+  </div>
+
+  <div class="module-card use">
+    <div class="module-header">
+      <span class="module-id">REPORT</span>
+      <span class="module-name">Accountant Report</span>
+    </div>
+    <div class="module-file">report/</div>
+    <div class="module-desc">Builds the monthly package for the accountant from the database.</div>
+    <ul class="module-details">
+      <li>Excel workbook with separate purchase and sales sheets, plus the invoice files</li>
+      <li>Can be corrected by hand before it goes out</li>
+      <li>Creates a Gmail draft only &mdash; a person always reviews and sends it</li>
+    </ul>
+    <span class="api-badge badge-use">Excel + files</span>
+    <span class="api-badge badge-gmail">Gmail draft</span>
+  </div>
+
+  <div class="module-card storage">
+    <div class="module-header">
+      <span class="module-id">DB</span>
+      <span class="module-name">Invoice Database</span>
+    </div>
+    <div class="module-file">db/</div>
+    <div class="module-desc">The only record of invoices, shared by the pipeline, the web app and the report.</div>
+    <ul class="module-details">
+      <li>Invoices, files, payments, runs and configuration in one SQLite file</li>
+      <li>The same invoice from email and KSeF counts once, with KSeF as the main copy</li>
+      <li>Sales invoices belong to the month of the sale, not the month of issue</li>
+    </ul>
+    <span class="api-badge badge-db">SQLite + files</span>
+  </div>
+
+  <div class="module-card process">
+    <div class="module-header">
+      <span class="module-id">OPS</span>
+      <span class="module-name">Scheduler &amp; Health</span>
+    </div>
+    <div class="module-file">schedule.py, health.py</div>
+    <div class="module-desc">Runs the pipeline on schedule and reports whether it really works.</div>
+    <ul class="module-details">
+      <li>Run times are set in the web app and take effect without a restart</li>
+      <li>Each run ends as SUCCESS, PARTIAL or FAILURE</li>
+      <li>The container is unhealthy when the last run failed or a scheduled run is missing</li>
+    </ul>
+  </div>
+
+</div>
+
+<h2>When Something Goes Wrong</h2>
+<p class="intro">An invoice must never disappear silently. Anything that fails stays at its source and is picked up by the next run.</p>
+
+<div class="table-wrap">
+<table class="scope-table">
+  <tr><th>Situation</th><th>What happens</th></tr>
+  <tr><td>Invoice cannot be read or saved</td><td>The email is not marked and comes back in the next run</td></tr>
+  <tr><td>LLM server is unavailable</td><td>Emails are postponed, not rejected; the run is PARTIAL</td></tr>
+  <tr><td>KSeF query or save fails</td><td>The same time window is fetched again; the run is PARTIAL</td></tr>
+  <tr><td>Invoice was already saved</td><td>It is recognized by its KSeF number or file checksum and not saved twice</td></tr>
+  <tr><td>Database or configuration is unavailable</td><td>The run ends as FAILURE before anything is processed</td></tr>
+</table>
+</div>
+
+<h2>What Changed Since Version 1</h2>
+
+<div class="table-wrap">
+<table class="scope-table">
+  <tr><th>Area</th><th>Version 1</th><th>Version 2</th></tr>
+  <tr><td>Invoice record</td><td>Google Drive folders and a Google Sheets register</td><td>SQLite database and files on own storage</td></tr>
+  <tr><td>KSeF</td><td>Purchase invoices</td><td>Purchase and sales invoices</td></tr>
+  <tr><td>Interface</td><td>Google Sheets</td><td>Web app with invoices, payments, runs and configuration</td></tr>
+  <tr><td>Accountant</td><td>Shared spreadsheet</td><td>Monthly Excel report with files and a Gmail draft</td></tr>
+  <tr><td>Configuration</td><td>Files and environment variables</td><td>Edited in the web app, with history</td></tr>
+  <tr><td>Google access</td><td>Gmail, Drive and Sheets</td><td>Gmail only</td></tr>
+</table>
+</div>
+
+<h2>Google API Scope</h2>
+
+<div class="table-wrap">
+<table class="scope-table">
+  <tr><th>Google API Scope</th><th>Used For</th><th>Access Type</th></tr>
+  <tr><td><code>gmail.modify</code></td><td>Read emails with invoices, add the "Invoice" label, mark as read, create the report draft</td><td>Read + Write</td></tr>
+</table>
+</div>
+</div>
+
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'dark',
+  flowchart: {
+    useMaxWidth: true,
+    htmlLabels: true,
+    curve: 'basis',
+    nodeSpacing: 50,
+    rankSpacing: 45,
+    padding: 20
+  },
+  themeVariables: {
+    fontSize: '18px',
+    fontFamily: 'Segoe UI, sans-serif'
+  }
+});
+</script>
+</body>
+</html>
