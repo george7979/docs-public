@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Od dokumentacji do testów: model językowy i skrypty</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16100c);--ink:light-dark(#1a130e,#f6ede6);--soft:light-dark(#62544a,#c2b0a3);--key:light-dark(#b04300,#ffa566);--field:light-dark(#b04300,#8a3600);--warn:light-dark(#00666b,#6fd0d3);--zone:light-dark(#fdeee2,#271a11);--line:light-dark(#e0cfc2,#4d3b2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(25px,3vw,34px);margin-bottom:24px}h3{font-size:19px;margin-bottom:6px}
+p{margin:0;max-width:66ch}
+.hero{display:grid;gap:28px 48px;align-items:center}
+.hero p{margin-top:16px}
+figure{margin:0}.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:640px;height:auto;font-family:Literata,Georgia,serif}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px;max-width:70ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px 56px}
+dl{margin:0}dt{font-weight:600}dd{margin:0 0 16px;max-width:62ch}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:start;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+th{font-size:15px;color:var(--soft);font-weight:400}td:first-child{font-weight:600}
+.no{color:var(--warn);font-weight:600}.yes{color:var(--key);font-weight:600}
+.zone{background:var(--zone)}
+@media(min-width:1000px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+.lead{max-width:80ch;margin-bottom:28px}
+.kto{display:inline-block;padding:1px 10px;font-size:15px}
+.m{background:light-dark(#1a130e,#f6ede6);color:light-dark(#fff,#1a130e)}.a{background:var(--field);color:#fff}.p{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.rzad{display:grid;grid-template-columns:1fr 1.35fr 2.1fr 1.35fr 1fr;gap:0 34px;align-items:center;margin-bottom:26px;font-size:16px;line-height:1.4}
+.glowa{color:var(--soft);font-size:15px;margin-bottom:14px}.glowa span:nth-child(3){text-align:center}
+.pole{position:relative}.pole small{display:none;font-size:13px;color:var(--soft)}
+.pole::after,.krok::before{content:"→";position:absolute;color:var(--key);font:22px/1 system-ui,sans-serif}
+.pole::after{right:-28px;top:50%;translate:0 -50%}.pole:last-child::after{content:none}.krok::before{right:-28px;top:50%;translate:0 -50%}
+.krok{position:relative;padding:14px 18px;text-align:center}.krok b{display:block;font-size:18px}.krok span,.krok em{display:block;font-size:15px}
+.krok em{font-style:normal;border-top:1px solid currentColor;margin-top:8px;padding-top:8px}
+.krok::after{content:"↓";position:absolute;left:50%;bottom:-25px;translate:-50% 0;color:var(--key);font:22px/1 system-ui,sans-serif}
+.faza{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:4px 34px;align-items:baseline;border-top:2px solid var(--key);padding:14px 0 22px}
+.faza h3{font-size:22px;color:var(--key);margin:0}.faza p{max-width:80ch}
+.kres{margin:0 auto 26px;width:fit-content;border:1.5px solid var(--ink);border-radius:99px;padding:6px 22px;text-align:center;font-weight:600}.kres:last-child{margin-bottom:0}
+@media(max-width:860px){.glowa{display:none}.faza{grid-template-columns:1fr}.rzad{grid-template-columns:1fr 1fr;gap:8px 20px;margin-bottom:34px}.krok{grid-column:1/-1;order:-1}.pole small{display:block}.pole::after,.krok::before,.krok::after{content:none}.pole{font-size:15px}.pole:nth-child(1){order:1}.pole:nth-child(2){order:2}.pole:nth-child(4){order:3}.pole:nth-child(5){order:4}}
+@media(max-width:600px){table{font-size:15px}td,th{padding-right:8px}}
+.obieg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:34px;font-size:16px;line-height:1.45}
+.obieg li{position:relative;padding:16px 18px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--ink)}.obieg li.a{background:var(--field);color:#fff;box-shadow:none}
+.obieg b{display:block;font-size:18px;margin-bottom:4px}.obieg li+li::before{content:"→";position:absolute;left:-28px;top:50%;translate:0 -50%;color:var(--key);font:22px/1 system-ui,sans-serif}
+.linie{max-width:80ch;margin-top:28px}
+.plan{max-width:900px;margin-bottom:40px}
+@media(max-width:1000px){.obieg{grid-template-columns:1fr}.obieg li+li::before{content:"↓";left:50%;top:-28px;translate:-50% 0}}
+</style></head><body>
+<header class="band"><div class="in hero">
+<div><h1>Lejek od dokumentacji do testu</h1>
+<p>Z dokumentów Word i PDF powstaje plan testów, przypadki testowe i arkusz Excel do importu do narzędzia testowego.</p>
+<p>Model językowy nie robi tego w jednej długiej rozmowie. Praca jest pocięta na małe kroki, a w każdym kolejnym etapie zakres jest węższy. Model rozumie treść i pisze, gotowe skrypty liczą, składają i sprawdzają, a człowiek w roli operatora zatwierdza.</p></div>
+<figure><div class="scroll" tabindex="0" role="group" aria-label="Lejek, można przewijać w bok">
+<svg viewBox="0 0 760 582" role="img" aria-label="Lejek w pięciu poziomach: cała dokumentacja, wybrane rozdziały, jednostka pracy, jeden test, wiersz arkusza. Na czterech pierwszych poziomach pracuje model językowy i skrypty, na ostatnim same skrypty. Między poziomami operator zatwierdza wyniki." font-size="14" fill="currentColor">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z" fill="currentColor"/></marker></defs>
+<g font-size="16" font-weight="600"><text x="1" y="26" style="fill:var(--key)">Model językowy</text><text x="380" y="26" text-anchor="middle">Zakres pracy</text><text x="581" y="26">Skrypty</text></g>
+<path d="M205.0 48H555.0L532.5 128H227.5z" style="fill:var(--field)"/><g fill="#fff" text-anchor="middle"><text x="380" y="84" font-size="17" font-weight="600">Cała dokumentacja</text><text x="380" y="107">2 dokumenty</text></g>
+<rect x="1" y="52" width="178" height="72" style="fill:var(--bg);stroke:var(--key)" stroke-width="1.5"/>
+<rect x="581" y="52" width="178" height="72" style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"/>
+<text x="13" y="83">pisze skrypt konwersji</text>
+<text x="13" y="103">i czyta trudne miejsca</text>
+<text x="593" y="83">porównują ze źródłem</text>
+<text x="593" y="103">i tworzą indeks</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"><path d="M180 88H213"/><path d="M580 88H547"/></g>
+<path d="M227.5 160H532.5L510.0 240H250.0z" style="fill:var(--field)"/><g fill="#fff" text-anchor="middle"><text x="380" y="196" font-size="17" font-weight="600">Wybrane rozdziały</text><text x="380" y="219">5 z 9 rozdziałów</text></g>
+<rect x="1" y="164" width="178" height="72" style="fill:var(--bg);stroke:var(--key)" stroke-width="1.5"/>
+<rect x="581" y="164" width="178" height="72" style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"/>
+<text x="13" y="195">ustala role rozdziałów</text>
+<text x="13" y="215">i dzieli je na jednostki</text>
+<text x="593" y="195">szukają powiązań,</text>
+<text x="593" y="215">składają listę jednostek</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"><path d="M180 200H236"/><path d="M580 200H524"/></g>
+<text x="380" y="261" text-anchor="middle" font-weight="600">operator zatwierdza podział i zasady</text>
+<path d="M250.0 272H510.0L487.5 352H272.5z" style="fill:var(--field)"/><g fill="#fff" text-anchor="middle"><text x="380" y="308" font-size="17" font-weight="600">Jednostka pracy</text><text x="380" y="331">1 z 6 jednostek</text></g>
+<rect x="1" y="276" width="178" height="72" style="fill:var(--bg);stroke:var(--key)" stroke-width="1.5"/>
+<rect x="581" y="276" width="178" height="72" style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"/>
+<text x="13" y="307">planuje testy</text>
+<text x="13" y="327">tej jednostki</text>
+<text x="593" y="307">nadają kody, sprawdzają</text>
+<text x="593" y="327">pokrycie wymagań</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"><path d="M180 312H258"/><path d="M580 312H502"/></g>
+<text x="380" y="373" text-anchor="middle" font-weight="600">operator zatwierdza plan</text>
+<path d="M272.5 384H487.5L465.0 464H295.0z" style="fill:var(--field)"/><g fill="#fff" text-anchor="middle"><text x="380" y="420" font-size="17" font-weight="600">Jeden test</text><text x="380" y="443">1 z 17 testów</text></g>
+<rect x="1" y="388" width="178" height="72" style="fill:var(--bg);stroke:var(--key)" stroke-width="1.5"/>
+<rect x="581" y="388" width="178" height="72" style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"/>
+<text x="13" y="419">rozpisuje kroki</text>
+<text x="13" y="439">i zaznacza luki</text>
+<text x="593" y="419">nadają kody kroków</text>
+<text x="593" y="439">i sprawdzają pola</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"><path d="M180 424H281"/><path d="M580 424H479"/></g>
+<text x="380" y="485" text-anchor="middle" font-weight="600">operator zatwierdza przypadki</text>
+<path d="M295.0 496H465.0L450.0 576H310.0z" style="fill:var(--field)"/><g fill="#fff" text-anchor="middle"><text x="380" y="532" font-size="17" font-weight="600">Wiersz arkusza</text><text x="380" y="555">1 z 37 wierszy</text></g>
+<rect x="1" y="500" width="178" height="72" style="fill:var(--bg);stroke:var(--line)" stroke-width="1.5" stroke-dasharray="5 4"/>
+<rect x="581" y="500" width="178" height="72" style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"/>
+<text x="13" y="541">nie bierze udziału</text>
+<text x="593" y="531">budują arkusz</text>
+<text x="593" y="551">i sprawdzają zgodność</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"><path d="M580 536H460"/></g>
+</svg></div>
+<figcaption>Zwęża się to, nad czym trwa praca w jednym kroku, a nie liczba wyników. Liczby pochodzą z wymyślonego przykładu, systemu bibliotecznego.</figcaption></figure>
+</div></header>
+
+<section class="band zone"><div class="in"><h2>Jak model współpracuje ze skryptami</h2>
+<p class="lead">Łączą ich pliki o ustalonej postaci: model wypełnia je według wzoru, a skrypt odczytuje je bez zgadywania. Skrypty są gotowe i przetestowane, a zmieniają się tylko dane w plikach. Wyjątkiem jest skrypt konwersji, który model pisze pod konkretne dokumenty.</p>
+<ol class="obieg"><li><b>Skrypt wskazuje krok</b>Odczytuje z dziennika, co jest następne, na przykład plan konkretnej jednostki.</li><li class="a"><b>Model wykonuje krok</b>Zaczyna z pustą pamięcią, czyta wskazane fragmenty i zapisuje wynik w pliku.</li><li><b>Skrypt sprawdza plik</b>Błąd wraca do modelu ze wskazaniem miejsca. Poprawny wynik idzie dalej.</li><li><b>Skrypt składa całość</b>Łączy wyniki wielu kroków w jeden plan, a potem w arkusz.</li></ol>
+<p class="linie"><b>Zakres zawężają numery linii.</b> Model wskazuje, które rozdziały zawierają wymagania, a każda jednostka pracy dostaje listę zakresów linii. Kolejne kroki czytają z dokumentacji tylko te fragmenty, a każdy test wskazuje linie, z których powstał.</p>
+</div></section>
+
+<section class="band"><div class="in"><h2>Przebieg procesu od dokumentacji do arkusza</h2>
+<p class="lead">Układ SIPOC: kto dostarcza, co wchodzi, co się dzieje, co wychodzi i kto to odbiera. Kolor pola w środku mówi, kto wykonuje krok: <span class="kto m">człowiek</span> <span class="kto a">model</span> <span class="kto p">skrypt</span></p>
+<div id="sipoc"></div></div></section>
+
+<section class="band zone"><div class="in"><h2>Co jest w środku</h2><figure class="plan"><div class="scroll" tabindex="0" role="group" aria-label="Schemat, można przewijać w bok">
+<svg viewBox="0 0 760 580" role="img" aria-label="Operator rozmawia z koordynatorem. Koordynator pyta skrypt dziennika o następny krok i zleca go subagentowi. Subagent i skrypty zapisują wyniki w plikach projektu testowego, z których powstaje arkusz Excel. Arkusz importuje do narzędzia testowego człowiek." font-size="14" fill="currentColor">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="currentColor"/></marker></defs>
+<rect x="250" y="10" width="500" height="430" style="fill:none;stroke:var(--key)" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="280" y="40" font-size="17" font-weight="600" style="fill:var(--key)">Sesja asystenta w katalogu projektu</text>
+<g style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="20" y="62" width="170" height="90"/><rect x="20" y="200" width="170" height="90"/><rect x="20" y="335" width="170" height="100"/></g>
+<text x="34" y="92" font-size="16" font-weight="600">Operator</text><text x="34" y="115">odpowiada, ocenia</text><text x="34" y="134">i zatwierdza</text>
+<text x="34" y="230" font-size="16" font-weight="600">Skill</text><text x="34" y="253">instrukcje, wzory</text><text x="34" y="272">i skrypty</text>
+<text x="34" y="365" font-size="16" font-weight="600">Wejście</text><text x="34" y="387">dokumentacja,</text><text x="34" y="405">standard narzędzia,</text><text x="34" y="423">metodyka</text>
+<g style="fill:var(--bg);stroke:var(--key)" stroke-width="1.5"><rect x="280" y="65" width="175" height="84"/><rect x="530" y="65" width="175" height="84"/><rect x="280" y="205" width="175" height="84"/><rect x="530" y="205" width="175" height="84"/></g>
+<g text-anchor="middle"><g font-size="16" font-weight="600"><text x="367" y="100">Koordynator</text><text x="617" y="100">Subagent</text><text x="367" y="240">Skrypt dziennika</text><text x="617" y="240">Gotowe skrypty</text></g>
+<text x="367" y="124">rozmowa i zlecanie</text><text x="617" y="124">jeden krok naraz</text><text x="367" y="264">wskazuje kolejny krok</text><text x="617" y="264">składają i sprawdzają</text>
+<text x="220" y="236">czyta</text><text x="220" y="376">kopia</text>
+<text x="492" y="88">zleca</text><text x="492" y="137">wynik</text></g>
+<text x="377" y="182">co dalej?</text><text x="627" y="182">uruchamia</text>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a)"><path d="M192 107H278" marker-start="url(#a)"/><path d="M190 245H248"/><path d="M190 385H278"/>
+<path d="M455 96H528"/><path d="M530 118H457"/><path d="M367 151V203" marker-start="url(#a)"/><path d="M617 149V203"/>
+<path d="M367 291V346" marker-start="url(#a)"/><path d="M617 291V346" marker-start="url(#a)"/><path d="M707 107H728V385H707" marker-start="url(#a)"/>
+<path d="M367 420V478"/><path d="M445 520H543"/><path d="M262 440V520H192"/></g>
+<rect x="280" y="348" width="425" height="72" style="fill:var(--field)"/>
+<g fill="#fff" text-anchor="middle"><text x="492" y="379" font-size="17" font-weight="600">Pliki projektu testowego</text><text x="492" y="402">jedyna pamięć między krokami</text></g>
+<g style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="20" y="480" width="170" height="80"/><rect x="280" y="480" width="165" height="80"/><rect x="545" y="480" width="185" height="80"/></g>
+<g font-size="16" font-weight="600"><text x="34" y="514">Lokalny model</text><text x="294" y="514">Arkusz Excel</text><text x="559" y="514">Narzędzie testowe</text></g>
+<text x="34" y="538">pracuje w obu rolach</text><text x="294" y="538">testy i kroki</text><text x="559" y="538">poza skillem</text>
+<g text-anchor="middle"><text x="495" y="510">importuje</text><text x="495" y="541">człowiek</text><text x="227" y="541" font-size="13">zapytania</text></g>
+</svg></div>
+<figcaption>Koordynator nie czyta dokumentacji i nie wybiera kolejnego kroku. Każdy subagent zaczyna z pustą pamięcią i wie tylko to, co przeczyta w plikach.</figcaption></figure><div class="two">
+<dl><dt>Koordynator</dt><dd>Sesja, z którą rozmawia operator. Zleca kroki po jednym i zatrzymuje się tam, gdzie potrzebna jest decyzja człowieka. Sam uruchamia skrypty, które składają plan i arkusz. Nie czyta dokumentacji, więc jego kontekst rośnie powoli.</dd>
+<dt>Subagent</dt><dd>Dostaje jedną instrukcję i wskazane zakresy linii, na przykład jednej jednostki pracy. Zapisuje wynik w pliku i kończy pracę.</dd>
+<dt>Gotowe skrypty</dt><dd>Prowadzą dziennik, kontrolują konwersję, składają plan, nadają kody i budują arkusz. Model pisze sam tylko skrypt konwersji, bo dokumenty bywają różnie zbudowane.</dd></dl>
+<dl><dt>Dziennik pracy</dt><dd>Zapis każdego wykonanego kroku i zatwierdzenia. Pracę można przerwać w dowolnej chwili i wznowić w nowej sesji.</dd>
+<dt>Standard narzędzia i metodyka</dt><dd>Dwa wymienne pliki: jak test wygląda w narzędziu i jak dobrze pisać testy. Inne narzędzie wymaga innego pliku, a instrukcje i skrypty zostają bez zmian.</dd>
+<dt>Projekt testowy</dt><dd>Osobny katalog na dokumentację i wszystkie wyniki. Ma własną kopię skryptów, standardu i metodyki, więc nowa wersja skilla nie zmienia pracy w toku.</dd></dl>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>Czego pilnuje skrypt, a co zależy od modelu i człowieka</h2>
+<table><thead><tr><th>Zasada</th><th>Kto pilnuje</th><th>W jaki sposób</th></tr></thead><tbody id="kontrola"></tbody></table></div></section>
+<script>{
+const fazy=[
+['Dokumentacja','Ustala, co mamy. Dokumentacja dzieli się na jednostki pracy, na przykład przypadki użycia, a model czyta ją zakresami linii, nigdy w całości.',[
+['m','Operator','dokumenty Word i PDF, uwagi o ich zapisie','Przekazuje dokumentację','Wskazuje katalog z dokumentami.','kopia w projekcie testowym','Model'],
+['a','Projekt testowy','kopia dokumentów','Model zamienia ją na tekst','Pisze skrypt konwersji dopasowany do tych dokumentów.','dokumentacja w formacie Markdown','Skrypt kontroli'],
+['p','Model','dokumenty źródłowe i Markdown','Skrypt porównuje obie wersje','Sprawdza nagłówki, tabele, rysunki, znaczniki i objętość tekstu.','raport kontroli, ostrzeżenia','Model','Błąd: poprawka konwersji i ponowna kontrola'],
+['a','Operator i skrypt kontroli','wskazówki, dokumentacja, indeks nagłówków','Model dzieli dokumentację','Ustala role rozdziałów, jednostki pracy i powiązania między nimi.','mapa dokumentacji, lista jednostek','Operator'],
+['m','Model','jednostki i ponumerowane pytania','Operator zatwierdza podział','','zamrożona dokumentacja i mapa','Model','Uwaga: poprawka mapy i ponowny przegląd']]],
+['Zasady','Ustala, jak budujemy testy. Każda decyzja ma wskazane etapy, które ją stosują, więc trafia do planu i przypadków, a nie ginie w rozmowie.',[
+['a','Operator i projekt testowy','standard narzędzia, metodyka, mapa','Model proponuje zasady','Do każdej decyzji podaje propozycję i fakty z dokumentacji.','rozpoznanie z propozycjami','Operator'],
+['m','Model','propozycje i pytania','Operator ustala zasady','Zakres, foldery, numerację, pola i sposób łączenia testów.','zasady budowy testów','Model i skrypty'],
+['a','Operator','zasady i wybrane jednostki','Powstaje test próbny','Przechodzi całą drogę, od wpisu w planie po wiersze arkusza. Można go pominąć.','gotowy przykład testu','Operator'],
+['m','Model i skrypty','test próbny','Operator zatwierdza zasady','','zamrożone zasady','Model','Uwaga: poprawka zasad i nowy test próbny']]],
+['Budowa','Tworzy testy według zatwierdzonych zasad, jedna jednostka pracy naraz. Duży plan można realizować partiami, a każda partia daje osobny arkusz.',[
+['a','Projekt testowy','jednostka pracy i zasady dla planu','Model planuje testy','Wypisuje, co każdy test sprawdza i skąd to wynika. Jeszcze bez kroków.','plan jednej jednostki','Skrypt planu'],
+['p','Model','plany wszystkich jednostek','Skrypt składa plan','Nadaje kody i sprawdza pokrycie wymagań.','jeden plan testów','Operator','Błąd: poprawka planu jednostki, najwyżej trzy rundy'],
+['m','Skrypt planu','plan i sprawy do decyzji','Operator zatwierdza plan','Potem wybiera, które testy wejdą do partii.','zamrożony plan, zakres partii','Model','Uwaga do jednostki: jej plan powstaje od nowa'],
+['a','Projekt testowy','wpisy planu, jednostka, zasady dla przypadków','Model pisze przypadki','Rozpisuje kroki i oczekiwane rezultaty. Brak informacji zapisuje jako lukę.','przypadki testowe, luki','Skrypt kontroli i operator'],
+['m','Model i skrypt kontroli','przypadki, liczba testów i luki','Operator zatwierdza przypadki','','zamrożona partia','Skrypt arkusza','Uwaga do testu: przypadki jego jednostki powstają od nowa'],
+['p','Projekt testowy','plan, przypadki, układ kolumn','Skrypt buduje arkusz','Przenosi treść bez zmian i sprawdza zgodność z planem.','arkusz Excel, lista czynności ręcznych','Operator, który importuje testy']]]];
+const pole=(n,t)=>`<div class="pole"><small>${n}</small>${t}</div>`;
+sipoc.innerHTML=`<div class="rzad glowa"><span>Dostawca</span><span>Wejście</span><span>Proces</span><span>Wyjście</span><span>Odbiorca</span></div><p class="kres">Początek: dokumentacja jest gotowa</p>`+
+fazy.map(([n,r,k])=>`<div class="faza"><h3>${n}</h3><p>${r}</p></div>`+k.map(([w,s,i,t,o,y,c,l])=>`<div class="rzad">${pole('Dostawca',s)}${pole('Wejście',i)}<div class="krok ${w}"><b>${t}</b>${o?`<span>${o}</span>`:''}${l?`<em>${l}</em>`:''}</div>${pole('Wyjście',y)}${pole('Odbiorca',c)}</div>`).join('')).join('')+`<p class="kres">Koniec: arkusz gotowy do importu</p>`;
+const d=[['Kolejność kroków',1,'skrypt','Następny krok wylicza z dziennika. Model go nie wybiera.'],['Zatwierdzone pliki się nie zmieniają',1,'skrypt','Zapisuje ich skrót. Zmiana zatrzymuje pracę, a dalsze wyniki trafiają do archiwum po zgodzie operatora.'],['Braki po konwersji są widoczne',1,'skrypt','Porównuje źródło z wynikiem. Czego nie udało się naprawić, trafia do ostrzeżeń, podobnie jak rysunki, których treści nikt nie odczytuje.'],['Każda linia wymagań ma swoje miejsce',1,'skrypt','Trafia do testu albo na listę nieużytych z powodem.'],['Pola, kody i arkusz są zgodne z zasadami',1,'skrypt','Kontroluje plan, przypadki i gotowy plik.'],['Model czyta tylko wskazane fragmenty',0,'model','To polecenie w instrukcji, a nie blokada.'],['Brak informacji nie staje się domysłem',0,'model i operator','Model zapisuje lukę osobno od treści, a operator widzi listę luk.'],['Test sprawdza to, co powinien',0,'operator','Skrypt widzi, skąd test pochodzi, ale nie ocenia jego sensu.'],['Treść zostaje na lokalnym modelu',0,'operator','Decyduje o tym sposób uruchomienia sesji. Skill nie wybiera modelu i nie blokuje sieci.']];
+kontrola.innerHTML=d.map(([z,t,a,o])=>`<tr><td>${z}</td><td class="${t?'yes':'no'}">${a}</td><td>${o}</td></tr>`).join('');
+}</script></body></html>
