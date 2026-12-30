@@ -13,6 +13,6 @@ Public documentation, diagrams, and interactive pages for private projects.
 
 ## Copyright
 
-© 2026 george7979. All rights reserved.
+© 2026 Jerzy Mączewski. All rights reserved.
 
 This repository has no open-source license. You may view the pages and share links to them. Any other copying, modification or redistribution requires prior permission, except for the rights granted to GitHub and its users by the [GitHub Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).
