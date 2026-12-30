@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architektura testów w kontenerze</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceff4);--soft:light-dark(#4b5260,#a9b2c0);--blue:light-dark(#0b4f8a,#7dbbf0);--field:light-dark(#0b4f8a,#0c3c67);--red:light-dark(#c1121f,#ff7b82);--zone:light-dark(#eaf2f9,#16222f);--line:light-dark(#c9d0d9,#343c48)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(25px,3vw,34px);margin-bottom:24px}h3{font-size:19px;margin-bottom:6px}
+p{margin:0;max-width:66ch}
+.hero{display:grid;gap:28px 48px;align-items:center}
+.hero p{margin-top:16px}
+figure{margin:0}.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:640px;height:auto;font-family:Literata,Georgia,serif}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px;max-width:70ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px 56px}
+dl{margin:0}dt{font-weight:600}dd{margin:0 0 16px;max-width:62ch}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:start;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+th{font-size:15px;color:var(--soft);font-weight:400}td:first-child{font-weight:600}
+.no{color:var(--red);font-weight:600}.yes{color:var(--blue);font-weight:600}
+.zone{background:var(--zone)}
+@media(min-width:1000px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
+.lead{max-width:80ch;margin-bottom:28px}
+.kto{display:inline-block;padding:1px 10px;font-size:15px}
+.m{background:light-dark(#10131a,#eceff4);color:light-dark(#fff,#10131a)}.a{background:var(--field);color:#fff}.p{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.rzad{display:grid;grid-template-columns:1fr 1.35fr 2.1fr 1.35fr 1fr;gap:0 34px;align-items:center;margin-bottom:26px;font-size:16px;line-height:1.4}
+.glowa{color:var(--soft);font-size:15px;margin-bottom:14px}.glowa span:nth-child(3){text-align:center}
+.pole{position:relative}.pole small{display:none;font-size:13px;color:var(--soft)}
+.pole::after,.krok::before{content:"→";position:absolute;color:var(--blue);font:22px/1 system-ui,sans-serif}
+.pole::after{right:-28px;top:50%;translate:0 -50%}.pole:last-child::after{content:none}.krok::before{right:-28px;top:50%;translate:0 -50%}
+.krok{position:relative;padding:14px 18px;text-align:center}.krok b{display:block;font-size:18px}.krok span,.krok em{display:block;font-size:15px}
+.krok em{font-style:normal;border-top:1px solid currentColor;margin-top:8px;padding-top:8px}
+.krok::after{content:"↓";position:absolute;left:50%;bottom:-25px;translate:-50% 0;color:var(--blue);font:22px/1 system-ui,sans-serif}
+.faza{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:4px 34px;align-items:baseline;border-top:2px solid var(--blue);padding:14px 0 22px}
+.faza h3{font-size:22px;color:var(--blue);margin:0}.faza p{max-width:80ch}
+.kres{margin:0 auto 26px;width:fit-content;border:1.5px solid var(--ink);border-radius:99px;padding:6px 22px;text-align:center;font-weight:600}.kres:last-child{margin-bottom:0}
+@media(max-width:860px){.glowa{display:none}.faza{grid-template-columns:1fr}.rzad{grid-template-columns:1fr 1fr;gap:8px 20px;margin-bottom:34px}.krok{grid-column:1/-1;order:-1}.pole small{display:block}.pole::after,.krok::before,.krok::after{content:none}.pole{font-size:15px}.pole:nth-child(1){order:1}.pole:nth-child(2){order:2}.pole:nth-child(4){order:3}.pole:nth-child(5){order:4}}
+@media(max-width:600px){table{font-size:15px}td,th{padding-right:8px}}
+</style></head><body>
+<header class="band"><div class="in hero">
+<div><h1>Testy manualne wykonywane przez framework e2e</h1>
+<p>Środowisko wykonuje manualne przypadki testowe w przeglądarce. Tester dostarcza je w Excelu i rozmawia z asystentem zwykłym językiem.</p>
+<p>Kroki wykonuje i ocenia model językowy działający w sieci lokalnej. Kontener, w którym pracuje, łączy się tylko z testowaną aplikacją i z tym modelem.</p></div>
+<figure><div class="scroll" tabindex="0" role="group" aria-label="Schemat, można przewijać w bok">
+<svg viewBox="0 0 760 580" role="img" aria-label="Kontener roboczy na komputerze lub serwerze wychodzi na zewnątrz tylko przez bramę, która przepuszcza ruch do testowanej aplikacji i lokalnego modelu. Internet i reszta komputera są zablokowane." font-size="14" fill="currentColor">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="10" width="740" height="420"/></g>
+<text x="28" y="38" font-size="17" font-weight="600">Dowolny komputer lub serwer w sieci lokalnej</text>
+<rect x="260" y="60" width="470" height="350" style="fill:var(--zone);stroke:var(--blue)" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="280" y="86" style="fill:var(--blue)">Sieć zamknięta, bez trasy na zewnątrz</text>
+<g style="fill:var(--bg)" stroke="currentColor" stroke-width="1.5"><rect x="30" y="60" width="170" height="250"/><rect x="280" y="102" width="430" height="168"/></g>
+<text x="44" y="86" font-size="16" font-weight="600">Folder wymiany</text>
+<text x="44" y="120" font-weight="600">Wejście</text><text x="44" y="139">przypadki w Excelu</text>
+<text x="44" y="190" font-weight="600">Podgląd</text><text x="44" y="209">test obok Excela</text>
+<text x="44" y="260" font-weight="600">Wyjście</text><text x="44" y="279">raporty ze zrzutami</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a)"><path d="M200 128H278"/><path d="M280 228H202"/></g>
+<text x="229" y="120" text-anchor="middle">czyta</text><text x="230" y="220" text-anchor="middle" font-size="13">zapisuje</text>
+<text x="296" y="128" font-size="16" font-weight="600">Kontener roboczy</text>
+<g fill="none" style="stroke:var(--blue)" stroke-width="1.5"><rect x="296" y="146" width="104" height="66"/><rect x="443" y="146" width="104" height="66"/><rect x="590" y="146" width="104" height="66"/></g>
+<g text-anchor="middle"><g font-weight="600"><text x="348" y="174">Asystent</text><text x="495" y="174">Silnik testów</text><text x="642" y="174">Przeglądarka</text></g>
+<text x="348" y="195">rozmowa</text><text x="495" y="195">e2e</text><text x="642" y="195">Chromium</text>
+<text x="421" y="236">uruchamia</text><text x="568" y="236">steruje</text></g>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a)"><path d="M400 179H441"/><path d="M547 179H588"/><path d="M495 270V318"/><path d="M375 390V478"/><path d="M615 390V478"/></g>
+<text x="507" y="300">cały ruch sieciowy</text>
+<rect x="280" y="320" width="430" height="70" style="fill:var(--field)"/>
+<g fill="#fff" text-anchor="middle"><text x="495" y="350" font-size="17" font-weight="600">Brama, jedyne wyjście</text><text x="495" y="373">przepuszcza dokładnie dwa adresy</text></g>
+<text x="385" y="458">https</text><text x="625" y="458">zapytania</text>
+<g style="stroke:var(--red)" stroke-width="2" fill="none"><rect x="30" y="335" width="170" height="75"/><path d="M260 372H200" stroke-dasharray="5 4"/><path d="M223 365l14 14m0-14l-14 14"/><path d="M298 390L150 480" stroke-dasharray="5 4"/><path d="M212 435l14 14m0-14l-14 14"/><rect x="30" y="480" width="200" height="80"/></g>
+<g style="fill:var(--red)"><text x="44" y="365" font-size="16" font-weight="600">Reszta komputera</text><text x="44" y="388">niewidoczna</text><text x="44" y="514" font-size="16" font-weight="600">Internet</text><text x="44" y="538">zablokowany</text></g>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="265" y="480" width="215" height="80"/><rect x="505" y="480" width="225" height="80"/></g>
+<g font-size="16" font-weight="600"><text x="280" y="514">Testowana aplikacja</text><text x="520" y="514">Lokalny model językowy</text></g>
+<text x="280" y="538">środowisko testowe</text><text x="520" y="538">serwer w sieci lokalnej</text>
+</svg></div>
+<figcaption>Połączenie poza bramą nie jest zabronione regułą, którą model mógłby pominąć. Z tej sieci po prostu nie prowadzi żadna inna droga.</figcaption></figure>
+</div></header>
+
+<section class="band zone"><div class="in"><h2>Przebieg procesu od Excela do potwierdzonego wyniku</h2>
+<p class="lead">Układ SIPOC: kto dostarcza, co wchodzi, co się dzieje, co wychodzi i kto to odbiera. Kolor pola w środku mówi, kto wykonuje krok: <span class="kto m">człowiek</span> <span class="kto a">model</span> <span class="kto p">program</span></p>
+<div id="sipoc"></div></div></section>
+
+<section class="band"><div class="in"><h2>Co jest w środku</h2><div class="two">
+<dl><dt>Asystent w konsoli</dt><dd>Czyta przypadki, zapisuje je jako testy, uruchamia i tłumaczy niepowodzenia. Działa na tym samym lokalnym modelu. Telemetria i automatyczne aktualizacje są wyłączone.</dd>
+<dt>Silnik testów e2e</dt><dd>Przekazuje modelowi pojedynczy krok i opis ekranu, wykonuje wybrane kliknięcia i pilnuje limitów czasu.</dd>
+<dt>Przeglądarka Chromium</dt><dd>Otwiera aplikację tak jak użytkownik i sama sprawdza jej certyfikat.</dd></dl>
+<dl><dt>Brama w osobnym kontenerze</dt><dd>Przekazuje połączenia bez rozszyfrowywania ruchu https. Jej system plików jest tylko do odczytu.</dd>
+<dt>Program podglądu i raportów</dt><dd>Tworzy zwykłe pliki HTML bez udziału modelu, więc brakujący krok widać niezależnie od tego, co napisze asystent.</dd>
+<dt>Przypięte wersje</dt><dd>Obraz buduje się z ustalonych wersji składników. Internet jest potrzebny tylko podczas budowy.</dd></dl>
+</div></div></section>
+
+<section class="band zone"><div class="in"><h2>Co widzi kontener, a czego nie</h2>
+<table><thead><tr><th>Zasób</th><th>Dostęp</th><th>Dlaczego</th></tr></thead><tbody id="dostep"></tbody></table></div></section>
+<script>{
+const fazy=[
+['Przygotowanie','Obowiązują zasady zapisu testów: jeden krok z Excela to jedno polecenie i jedno sprawdzenie, bez dopisywania czynności.',[
+['m','Tester','przypadki w Excelu: kroki i oczekiwane rezultaty','Przekazuje przypadki','Wrzuca plik do folderu wejściowego.','plik tylko do odczytu','Asystent'],
+['a','Folder wymiany','przypadek i zasady zapisu','Asystent zapisuje test','Przepisuje przypadek na test i wypisuje niejasności.','test w formacie e2e, pytania do testera','Program podglądu'],
+['p','Asystent','zapisany test i oryginał','Program zestawia obie wersje','Zaznacza brakujące kroki i dodane przygotowanie danych.','podgląd różnic','Tester'],
+['m','Program podglądu','podgląd i pytania','Tester decyduje','','zgoda na uruchomienie','Silnik e2e','Uwagi: powrót do zapisu testu']]],
+['Wykonanie','Od tego miejsca obowiązują reguły frameworku e2e: każde polecenie zaczyna nową rozmowę z modelem, ma limit czasu, a ocena jest oddzielona od klikania.',[
+['p','Tester','konto testowe i wybrany projekt','Skrypt loguje się','Bez modelu i tylko do projektu z listy dozwolonych.','otwarta aplikacja','Model klikający'],
+['a','Silnik e2e','polecenie kroku, opis aplikacji, ekran','Model wykonuje krok','Klika i wpisuje dane w przeglądarce.','nowy stan ekranu','Model oceniający'],
+['a','Przeglądarka','ekran i oczekiwany rezultat','Model ocenia ekran','Zgodny, niezgodny albo nie da się ocenić.','ocena z uzasadnieniem','Program raportu','Kolejny krok: powrót do wykonania']]],
+['Wynik','Oczekiwanego rezultatu nikt nie dopasowuje do aplikacji. Podejrzenie jej błędu asystent zgłasza, zamiast je obchodzić.',[
+['p','Silnik e2e','oceny, zrzuty ekranu, czasy','Program składa raport','Przeszedł, nie przeszedł albo do sprawdzenia.','raport HTML','Tester i asystent'],
+['a','Program raportu','raport testu, który nie przeszedł','Asystent szuka przyczyny','Tylko przy niepowodzeniu.','poprawiony test albo opis problemu','Tester','Błąd zapisu testu: poprawka i ponowne wykonanie, najwyżej dwa razy'],
+['m','Program raportu','raport ze zrzutami','Tester potwierdza wynik','Ostatnie słowo należy do człowieka.','wynik wpisany do planu testów','Zespół projektu']]]];
+const pole=(n,t)=>`<div class="pole"><small>${n}</small>${t}</div>`;
+sipoc.innerHTML=`<div class="rzad glowa"><span>Dostawca</span><span>Wejście</span><span>Proces</span><span>Wyjście</span><span>Odbiorca</span></div><p class="kres">Początek: przypadki są gotowe</p>`+
+fazy.map(([n,r,k])=>`<div class="faza"><h3>${n}</h3><p>${r}</p></div>`+k.map(([w,s,i,t,o,y,c,l])=>`<div class="rzad">${pole('Dostawca',s)}${pole('Wejście',i)}<div class="krok ${w}"><b>${t}</b>${o?`<span>${o}</span>`:''}${l?`<em>${l}</em>`:''}</div>${pole('Wyjście',y)}${pole('Odbiorca',c)}</div>`).join('')).join('')+`<p class="kres">Koniec: wynik potwierdzony przez człowieka</p>`;
+const d=[['Testowana aplikacja',1,'przez bramę','Tu wykonują się testy.'],['Lokalny model',1,'przez bramę','Ten jeden adres i port, bez reszty serwera.'],['Przypadki w Excelu',1,'tylko odczyt','Oryginał zostaje nienaruszony.'],['Testy, zasady, podgląd i raporty',1,'odczyt i zapis','Asystent tworzy tu swoją pracę.'],['Konfiguracja i lista projektów',1,'tylko odczyt','Asystent nie poszerzy sobie uprawnień.'],['Internet',0,'brak','Treść testów nie ma którędy wyjść.'],['Dyski i pliki komputera',0,'brak','Wyjątkiem są folder wymiany i pliki projektu.'],['Sterowanie Dockerem',0,'brak','Kontener nie uruchomi innego kontenera.'],['Prawa administratora',0,'brak','Procesy działają na zwykłym koncie bez dodatkowych uprawnień.'],['Klucze do serwera modelu',0,'brak','Serwer włącza osobny skrypt poza kontenerem.']];
+dostep.innerHTML=d.map(([z,t,a,o])=>`<tr><td>${z}</td><td class="${t?'yes':'no'}">${a}</td><td>${o}</td></tr>`).join('');
+}</script></body></html>
